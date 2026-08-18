@@ -19,7 +19,7 @@ scopes = [
 
 @st.cache_resource
 def conectar_google_sheets():
-    # Lee las credenciales configuradas en los Secrets de Streamlit
+    # Lee las credenciales de la cuenta de servicio de Google desde los Secrets
     credenciales = Credentials.from_service_account_info(
         st.secrets["gcp_service_account"], 
         scopes=scopes
@@ -32,11 +32,12 @@ try:
 except Exception as e:
     st.error(f"Error al conectar con la base de datos de Google Sheets: {e}")
 
-# --- 3. CONFIGURACIÓN DE WHATSAPP (Meta Cloud API) ---
-WHATSAPP_TOKEN = "EAAjZBYyDiqcABSMGp7iJrjppPDrf4ljY492HmRFgeLhLgFu0shr5EF3nd4QaF9App3nAVe2QLr0rzAZClcmO27hQPNNRNHCEaggye91BXGEWrZAk1O403ioOOAgBVvVbDjd2K5ULQBFJzAwZBUhQb8Kg88unSro9bb6Da1dbKh0uChIt9WXGvZAcZCJdjdYuhdn2tVuJCOu56NinkCCFq1USzEAUYJBSniqAlOpNNnZBrNEnUvCpj1poNPd3CXpkQGlkr9adT1dJZAZC3vV0GuMsFhJuQ"
-PHONE_NUMBER_ID = "1336931189493975"
+# --- 3. CONFIGURACIÓN DE WHATSAPP (VÍA SECRETS) ---
+# Lee el Token Permanente y el ID de Teléfono dinámicamente desde st.secrets
+WHATSAPP_TOKEN = st.secrets["WHATSAPP_TOKEN"]
+PHONE_NUMBER_ID = st.secrets.get("PHONE_NUMBER_ID", "1336931189493975")
 
-# Números de los líderes a notificar (formato internacional sin '+' ni espacios)
+# Lista de números telefónicos de los líderes a notificar
 LIDERES_WHATSAPP = ["573123179839"]
 
 def enviar_whatsapp(numero_destino, placa, conductor, hora_salida, destino, hora_llegada):
@@ -142,7 +143,7 @@ if boton_enviar:
         except Exception as e:
             st.error(f"Error al registrar en Google Sheets: {e}")
 
-        # 2. Notificar por WhatsApp con reporte de errores en vivo
+        # 2. Notificar por WhatsApp
         for numero in LIDERES_WHATSAPP:
             status_code, res_json = enviar_whatsapp(
                 numero, 
