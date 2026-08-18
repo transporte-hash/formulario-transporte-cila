@@ -35,13 +35,13 @@ except Exception as e:
 WHATSAPP_TOKEN = st.secrets["WHATSAPP_TOKEN"]
 PHONE_NUMBER_ID = st.secrets.get("PHONE_NUMBER_ID", "1336931189493975")
 
-# URL de la imagen para el encabezado del mensaje de WhatsApp (puedes cambiarla por la URL pública de tu logo)
-URL_IMAGEN_ENCABEZADO = "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=800&q=80"
+# URL directa del Logo de CILA FOODS subido a tu repositorio público en GitHub
+URL_LOGO_CILA = "https://raw.githubusercontent.com/transporte-hash/formulario-transporte-cila/main/Logo%20Empresa.png"
 
 # Lista de números telefónicos de los líderes a notificar
 LIDERES_WHATSAPP = ["573123179839"]
 
-def enviar_whatsapp(numero_destino, placa, conductor, lugar_inicio, destino, hora_salida, hora_llegada, info_extra):
+def enviar_whatsapp(numero_destino, placa, conductor, hora_salida, destino, hora_llegada, contenedor, observaciones):
     url = f"https://graph.facebook.com/v21.0/{PHONE_NUMBER_ID}/messages"
     headers = {
         "Authorization": f"Bearer {WHATSAPP_TOKEN}",
@@ -61,7 +61,7 @@ def enviar_whatsapp(numero_destino, placa, conductor, lugar_inicio, destino, hor
                         {
                             "type": "image",
                             "image": {
-                                "link": URL_IMAGEN_ENCABEZADO
+                                "link": URL_LOGO_CILA
                             }
                         }
                     ]
@@ -69,13 +69,13 @@ def enviar_whatsapp(numero_destino, placa, conductor, lugar_inicio, destino, hor
                 {
                     "type": "body",
                     "parameters": [
-                        {"type": "text", "text": str(placa)},                          # {{1}}
-                        {"type": "text", "text": str(conductor)},                      # {{2}}
-                        {"type": "text", "text": str(lugar_inicio)},                   # {{3}}
-                        {"type": "text", "text": str(destino)},                        # {{4}}
-                        {"type": "text", "text": str(hora_salida)},                    # {{5}}
-                        {"type": "text", "text": str(hora_llegada)},                   # {{6}}
-                        {"type": "text", "text": str(info_extra or "Sin observaciones")}# {{7}}
+                        {"type": "text", "text": str(placa)},                            # {{1}}
+                        {"type": "text", "text": str(conductor)},                        # {{2}}
+                        {"type": "text", "text": str(hora_salida)},                      # {{3}}
+                        {"type": "text", "text": str(destino)},                          # {{4}}
+                        {"type": "text", "text": str(hora_llegada)},                     # {{5}}
+                        {"type": "text", "text": str(contenedor or "N/A")},              # {{6}}
+                        {"type": "text", "text": str(observaciones or "Sin novedad")}     # {{7}}
                     ],
                 }
             ],
@@ -156,24 +156,16 @@ if boton_enviar:
             st.error(f"Error al registrar en Google Sheets: {e}")
 
         # 2. Notificar por WhatsApp
-        detalles_lista = []
-        if contenedor:
-            detalles_lista.append(f"Contenedor: {contenedor}")
-        if observaciones:
-            detalles_lista.append(f"Obs: {observaciones}")
-        
-        info_adicional = " | ".join(detalles_lista) if detalles_lista else "Sin observaciones"
-
         for numero in LIDERES_WHATSAPP:
             status_code, res_json = enviar_whatsapp(
                 numero, 
                 placa, 
                 conductor, 
-                lugar_inicio,
-                destino,
-                str(hora_inicio), 
+                str(hora_inicio),
+                destino, 
                 str(hora_llegada_estimada),
-                info_adicional
+                contenedor,
+                observaciones
             )
             
             if status_code == 200:
