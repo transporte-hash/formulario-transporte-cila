@@ -39,7 +39,10 @@ PHONE_NUMBER_ID = st.secrets.get("PHONE_NUMBER_ID", "1336931189493975")
 URL_LOGO_CILA = "https://raw.githubusercontent.com/transporte-hash/formulario-transporte-cila/main/Logo%20Empresa.png"
 
 # Lista de números telefónicos de los líderes a notificar
-LIDERES_WHATSAPP = ["573123179839"]
+LIDERES_WHATSAPP = [
+    "573123179839",
+    "573223301536"
+    ]
 
 def enviar_whatsapp(numero_destino, placa, conductor, hora_salida, destino, hora_llegada, contenedor, observaciones):
     url = f"https://graph.facebook.com/v21.0/{PHONE_NUMBER_ID}/messages"
