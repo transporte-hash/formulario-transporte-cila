@@ -35,6 +35,9 @@ except Exception as e:
 WHATSAPP_TOKEN = st.secrets["WHATSAPP_TOKEN"]
 PHONE_NUMBER_ID = st.secrets.get("PHONE_NUMBER_ID", "1336931189493975")
 
+# URL de la imagen para el encabezado del mensaje de WhatsApp (puedes cambiarla por la URL pública de tu logo)
+URL_IMAGEN_ENCABEZADO = "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=800&q=80"
+
 # Lista de números telefónicos de los líderes a notificar
 LIDERES_WHATSAPP = ["573123179839"]
 
@@ -52,6 +55,17 @@ def enviar_whatsapp(numero_destino, placa, conductor, lugar_inicio, destino, hor
             "name": "salida_vehiculo",
             "language": {"code": "es_CO"},
             "components": [
+                {
+                    "type": "header",
+                    "parameters": [
+                        {
+                            "type": "image",
+                            "image": {
+                                "link": URL_IMAGEN_ENCABEZADO
+                            }
+                        }
+                    ]
+                },
                 {
                     "type": "body",
                     "parameters": [
@@ -141,7 +155,7 @@ if boton_enviar:
         except Exception as e:
             st.error(f"Error al registrar en Google Sheets: {e}")
 
-        # 2. Notificar por WhatsApp (Estructuración para la variable {{7}})
+        # 2. Notificar por WhatsApp
         detalles_lista = []
         if contenedor:
             detalles_lista.append(f"Contenedor: {contenedor}")
