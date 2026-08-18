@@ -19,7 +19,7 @@ scopes = [
 
 @st.cache_resource
 def conectar_google_sheets():
-    # Se leen las credenciales guardadas en la sección "Secrets" de Streamlit Cloud
+    # Lee las credenciales configuradas en los Secrets de Streamlit
     credenciales = Credentials.from_service_account_info(
         st.secrets["gcp_service_account"], 
         scopes=scopes
@@ -68,9 +68,9 @@ def enviar_whatsapp(numero_destino, placa, conductor, hora_salida, destino, hora
     }
     try:
         respuesta = requests.post(url, headers=headers, json=datos)
-        return respuesta.status_code == 200
+        return respuesta.status_code, respuesta.json()
     except Exception as e:
-        return False
+        return 500, {"error": str(e)}
 
 # --- 4. INTERFAZ GRÁFICA PARA CONDUCTORES ---
 
@@ -95,7 +95,7 @@ lista_conductores = [
 lista_placas = ["LLL722", "NOK499", "NTQ334", "LPY856", "LPY855", "NOK498"]
 lista_lugares = ["CILA", "GRANJAS", "SEDE 2", "TALLER"]
 
-# Formulario para evitar recargas continuas en el celular
+# Formulario para dispositivos móviles
 with st.form(key="form_salida_conductor", clear_on_submit=True):
     conductor = st.selectbox("Nombre del Conductor *", lista_conductores)
     placa = st.selectbox("Placa del Vehículo *", lista_placas)
@@ -122,7 +122,7 @@ with st.form(key="form_salida_conductor", clear_on_submit=True):
 
     boton_enviar = st.form_submit_button("🚀 Enviar y Notificar Líderes")
 
-# --- 5. LÓGICA DE ENVÍO Y REGISTRO ---
+# --- 5. LÓGICA DE ENVÍO Y DIAGNÓSTICO ---
 if boton_enviar:
     with st.spinner("Guardando información y enviando WhatsApp..."):
         # 1. Registrar fila en Google Sheets
@@ -138,15 +138,13 @@ if boton_enviar:
                 contenedor,
                 observaciones,
             ])
-            sheets_ok = True
+            st.success("✅ ¡Registro guardado exitosamente en Google Sheets!")
         except Exception as e:
-            sheets_ok = False
             st.error(f"Error al registrar en Google Sheets: {e}")
 
-        # 2. Notificar por WhatsApp
-        wa_ok = True
+        # 2. Notificar por WhatsApp con reporte de errores en vivo
         for numero in LIDERES_WHATSAPP:
-            exito = enviar_whatsapp(
+            status_code, res_json = enviar_whatsapp(
                 numero, 
                 placa, 
                 conductor, 
@@ -154,14 +152,10 @@ if boton_enviar:
                 destino, 
                 str(hora_llegada_estimada)
             )
-            if not exito:
-                wa_ok = False
-
-        # 3. Confirmación en pantalla
-        if sheets_ok:
-            st.success("✅ ¡Registro guardado exitosamente!")
-            if wa_ok:
-                st.info("📲 Se ha notificado a los líderes por WhatsApp.")
+            
+            if status_code == 200:
+                st.info(f"📲 Notificación enviada con éxito a WhatsApp ({numero}).")
             else:
-                st.warning("⚠️ Registro guardado, pero hubo un detalle al enviar el mensaje de WhatsApp.")
+                st.error(f"⚠️ Error al enviar mensaje a {numero} (Código HTTP {status_code}):")
+                st.json(res_json)
 
