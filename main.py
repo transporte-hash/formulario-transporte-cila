@@ -19,7 +19,6 @@ scopes = [
 
 @st.cache_resource
 def conectar_google_sheets():
-    # Lee las credenciales de la cuenta de servicio de Google desde los Secrets
     credenciales = Credentials.from_service_account_info(
         st.secrets["gcp_service_account"], 
         scopes=scopes
@@ -33,14 +32,13 @@ except Exception as e:
     st.error(f"Error al conectar con la base de datos de Google Sheets: {e}")
 
 # --- 3. CONFIGURACIÓN DE WHATSAPP (VÍA SECRETS) ---
-# Lee el Token Permanente y el ID de Teléfono dinámicamente desde st.secrets
 WHATSAPP_TOKEN = st.secrets["WHATSAPP_TOKEN"]
 PHONE_NUMBER_ID = st.secrets.get("PHONE_NUMBER_ID", "1336931189493975")
 
 # Lista de números telefónicos de los líderes a notificar
 LIDERES_WHATSAPP = ["573123179839"]
 
-def enviar_whatsapp(numero_destino, placa, conductor, hora_salida, destino, hora_llegada):
+def enviar_whatsapp(numero_destino, placa, conductor, lugar_inicio, destino, hora_salida, hora_llegada, info_extra):
     url = f"https://graph.facebook.com/v21.0/{PHONE_NUMBER_ID}/messages"
     headers = {
         "Authorization": f"Bearer {WHATSAPP_TOKEN}",
@@ -57,11 +55,13 @@ def enviar_whatsapp(numero_destino, placa, conductor, hora_salida, destino, hora
                 {
                     "type": "body",
                     "parameters": [
-                        {"type": "text", "text": placa},
-                        {"type": "text", "text": conductor},
-                        {"type": "text", "text": hora_salida},
-                        {"type": "text", "text": destino},
-                        {"type": "text", "text": hora_llegada},
+                        {"type": "text", "text": str(placa)},                          # {{1}}
+                        {"type": "text", "text": str(conductor)},                      # {{2}}
+                        {"type": "text", "text": str(lugar_inicio)},                   # {{3}}
+                        {"type": "text", "text": str(destino)},                        # {{4}}
+                        {"type": "text", "text": str(hora_salida)},                    # {{5}}
+                        {"type": "text", "text": str(hora_llegada)},                   # {{6}}
+                        {"type": "text", "text": str(info_extra or "Sin observaciones")}# {{7}}
                     ],
                 }
             ],
@@ -75,7 +75,6 @@ def enviar_whatsapp(numero_destino, placa, conductor, hora_salida, destino, hora
 
 # --- 4. INTERFAZ GRÁFICA PARA CONDUCTORES ---
 
-# Logotipo corporativo
 try:
     st.image("Logo Empresa.png", use_container_width=True)
 except Exception:
@@ -96,7 +95,6 @@ lista_conductores = [
 lista_placas = ["LLL722", "NOK499", "NTQ334", "LPY856", "LPY855", "NOK498"]
 lista_lugares = ["CILA", "GRANJAS", "SEDE 2", "TALLER"]
 
-# Formulario para dispositivos móviles
 with st.form(key="form_salida_conductor", clear_on_submit=True):
     conductor = st.selectbox("Nombre del Conductor *", lista_conductores)
     placa = st.selectbox("Placa del Vehículo *", lista_placas)
@@ -143,15 +141,25 @@ if boton_enviar:
         except Exception as e:
             st.error(f"Error al registrar en Google Sheets: {e}")
 
-        # 2. Notificar por WhatsApp
+        # 2. Notificar por WhatsApp (Estructuración para la variable {{7}})
+        detalles_lista = []
+        if contenedor:
+            detalles_lista.append(f"Contenedor: {contenedor}")
+        if observaciones:
+            detalles_lista.append(f"Obs: {observaciones}")
+        
+        info_adicional = " | ".join(detalles_lista) if detalles_lista else "Sin observaciones"
+
         for numero in LIDERES_WHATSAPP:
             status_code, res_json = enviar_whatsapp(
                 numero, 
                 placa, 
                 conductor, 
+                lugar_inicio,
+                destino,
                 str(hora_inicio), 
-                destino, 
-                str(hora_llegada_estimada)
+                str(hora_llegada_estimada),
+                info_adicional
             )
             
             if status_code == 200:
